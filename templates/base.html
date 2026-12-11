@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title or "SmartFind | BMSCE" }}</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><nav class="nav"><a class="brand" href="{{ url_for('index') }}">Smart<span>Find</span></a>
+{% if current_user.is_authenticated %}<div class="navlinks"><a href="{{ url_for('dashboard') }}">Dashboard</a><a href="{{ url_for('my_reports') }}">My reports</a><a href="{{ url_for('inbox') }}">Inbox</a><a href="{{ url_for('logout') }}">Logout</a></div>{% else %}<div class="navlinks"><a href="{{ url_for('login') }}">Login</a><a class="navbtn" href="{{ url_for('register') }}">Join SmartFind</a></div>{% endif %}</nav>
+<main class="container">{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}{% endif %}{% endwith %}{% block content %}{% endblock %}</main>
+<footer>SmartFind · BMSCE student community · {{ year }}</footer></body></html>

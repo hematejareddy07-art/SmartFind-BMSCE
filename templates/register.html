@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block content %}<div class="auth card"><div class="eyebrow">BMSCE STUDENT ACCESS</div><h1>Create your account</h1><p class="muted">Use your official college email address.</p><form method="post">
+<label>Full name<input name="name" required maxlength="100" placeholder="Your name"></label><label>USN / Student ID<input name="usn" required maxlength="30" placeholder="1BM24AI000"></label>
+<label>College email<input type="email" name="email" required placeholder="yourid@bmsce.ac.in" pattern="^[A-Za-z0-9._%+-]+@bmsce\.ac\.in$"></label>
+<label>Password<input type="password" name="password" required minlength="8" placeholder="At least 8 characters"></label><button class="btn full">Register and verify email</button></form><p class="small">Already registered? <a href="{{ url_for('login') }}">Login</a></p></div>{% endblock %}
