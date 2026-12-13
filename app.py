@@ -118,7 +118,6 @@ def index():
         return redirect(url_for("dashboard"))
     return render_template("index.html")
 
-
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
@@ -141,57 +140,36 @@ def register():
                 return redirect(url_for("register"))
 
             if existing_user.verified:
-                flash("This account is already verified. Please login.", "error")
+                flash("Account already exists. Please login.", "error")
                 return redirect(url_for("login"))
 
             existing_user.name = name
             existing_user.password_hash = generate_password_hash(password)
-
-            code = f"{secrets.randbelow(1000000):06d}"
-            existing_user.otp_hash = otp_digest(code)
-            existing_user.otp_expires = datetime.utcnow() + timedelta(minutes=10)
+            existing_user.verified = True
+            existing_user.otp_hash = None
+            existing_user.otp_expires = None
             db.session.commit()
 
-            try:
-                sent = send_otp(email, code)
-            except Exception:
-                app.logger.exception("Failed to send verification email")
-                sent = False
+            login_user(existing_user)
+            flash("Registration successful! Welcome to SmartFind.", "success")
+            return redirect(url_for("dashboard"))
 
-            if sent:
-                flash("A new verification code has been sent to your email.", "success")
-            else:
-                flash("Could not send verification email. Please contact the administrator.", "error")
-
-            return redirect(url_for("verify", email=email))
-
-        code = f"{secrets.randbelow(1000000):06d}"
         user = User(
             name=name,
             usn=usn,
             email=email,
             password_hash=generate_password_hash(password),
-            otp_hash=otp_digest(code),
-            otp_expires=datetime.utcnow() + timedelta(minutes=10)
+            verified=True
         )
+
         db.session.add(user)
         db.session.commit()
+        login_user(user)
 
-        try:
-            sent = send_otp(email, code)
-        except Exception:
-            app.logger.exception("Failed to send verification email")
-            sent = False
-
-        if sent:
-            flash("Verification code sent to your BMSCE email.", "success")
-        else:
-            flash("Could not send verification email. Please contact the administrator.", "error")
-
-        return redirect(url_for("verify", email=email))
+        flash("Registration successful! Welcome to SmartFind.", "success")
+        return redirect(url_for("dashboard"))
 
     return render_template("register.html")
-
 
 @app.route("/verify", methods=["GET", "POST"])
 def verify():
