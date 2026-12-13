@@ -292,7 +292,7 @@ def chat(item_id, other_id):
         ((Message.sender_id == other.id) & (Message.recipient_id == current_user.id))
     ).first()
    if (current_user.id != item.owner_id and other.id != item.owner_id) or participant_pair is None:
-    abort(403)
+        abort(403)
     if request.method == "POST":
         body = request.form.get("body", "").strip()
         if body:
