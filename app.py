@@ -118,6 +118,7 @@ def index():
         return redirect(url_for("dashboard"))
     return render_template("index.html")
 
+
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
@@ -125,25 +126,72 @@ def register():
         usn = request.form.get("usn", "").strip().upper()
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
+
         if not name or not usn or not valid_college_email(email) or len(password) < 8:
             flash("Enter all details, use your @bmsce.ac.in email, and choose a password of at least 8 characters.", "error")
             return redirect(url_for("register"))
-        if User.query.filter((User.email == email) | (User.usn == usn)).first():
-            flash("That email or USN is already registered.", "error")
-            return redirect(url_for("register"))
+
+        existing_user = User.query.filter(
+            (User.email == email) | (User.usn == usn)
+        ).first()
+
+        if existing_user:
+            if existing_user.email != email or existing_user.usn != usn:
+                flash("That email or USN is already registered.", "error")
+                return redirect(url_for("register"))
+
+            if existing_user.verified:
+                flash("This account is already verified. Please login.", "error")
+                return redirect(url_for("login"))
+
+            existing_user.name = name
+            existing_user.password_hash = generate_password_hash(password)
+
+            code = f"{secrets.randbelow(1000000):06d}"
+            existing_user.otp_hash = otp_digest(code)
+            existing_user.otp_expires = datetime.utcnow() + timedelta(minutes=10)
+            db.session.commit()
+
+            try:
+                sent = send_otp(email, code)
+            except Exception:
+                app.logger.exception("Failed to send verification email")
+                sent = False
+
+            if sent:
+                flash("A new verification code has been sent to your email.", "success")
+            else:
+                flash("Could not send verification email. Please contact the administrator.", "error")
+
+            return redirect(url_for("verify", email=email))
+
         code = f"{secrets.randbelow(1000000):06d}"
-        user = User(name=name, usn=usn, email=email,
-                    password_hash=generate_password_hash(password),
-                    otp_hash=otp_digest(code), otp_expires=datetime.utcnow()+timedelta(minutes=10))
+        user = User(
+            name=name,
+            usn=usn,
+            email=email,
+            password_hash=generate_password_hash(password),
+            otp_hash=otp_digest(code),
+            otp_expires=datetime.utcnow() + timedelta(minutes=10)
+        )
         db.session.add(user)
         db.session.commit()
-        sent = send_otp(email, code)
-        if not sent:
-            flash("SMTP is not configured. For local testing, check the terminal where Flask is running for the OTP.", "info")
-        else:
+
+        try:
+            sent = send_otp(email, code)
+        except Exception:
+            app.logger.exception("Failed to send verification email")
+            sent = False
+
+        if sent:
             flash("Verification code sent to your BMSCE email.", "success")
+        else:
+            flash("Could not send verification email. Please contact the administrator.", "error")
+
         return redirect(url_for("verify", email=email))
+
     return render_template("register.html")
+
 
 @app.route("/verify", methods=["GET", "POST"])
 def verify():
