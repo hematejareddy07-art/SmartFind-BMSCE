@@ -1,0 +1,174 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container">
+    <div class="page-header">
+        <div class="eyebrow">SMARTFIND AI</div>
+        <h1>Suggested Matches</h1>
+        <p class="muted">
+            Our ML system compares item titles, categories,
+            descriptions and locations to find possible matches.
+        </p>
+    </div>
+
+    {% if matches %}
+
+        <div class="matches-grid">
+
+            {% for match in matches %}
+
+                <div class="card match-card">
+
+                    <div class="match-score">
+                        <span>Text similarity</span>
+                        <strong>{{ match.similarity }}%</strong>
+                    </div>
+
+                    <div class="match-items">
+
+                        <div class="match-item">
+                            <h3>Lost Item</h3>
+
+                            <img
+                                src="{{ match.lost_item.image if match.lost_item.image.startswith('http') else url_for('static', filename='uploads/' + match.lost_item.image) }}"
+                                alt="Lost item"
+                                class="match-image"
+                            >
+
+                            <h4>{{ match.lost_item.title }}</h4>
+
+                            <p>
+                                <strong>Category:</strong>
+                                {{ match.lost_item.category }}
+                            </p>
+
+                            <p>
+                                <strong>Location:</strong>
+                                {{ match.lost_item.location }}
+                            </p>
+
+                            <p>{{ match.lost_item.description }}</p>
+
+                            <a href="{{ url_for('item_detail', item_id=match.lost_item.id) }}">
+                                View Lost Report
+                            </a>
+                        </div>
+
+                        <div class="match-item">
+                            <h3>Found Item</h3>
+
+                            <img
+                                src="{{ match.found_item.image if match.found_item.image.startswith('http') else url_for('static', filename='uploads/' + match.found_item.image) }}"
+                                alt="Found item"
+                                class="match-image"
+                            >
+
+                            <h4>{{ match.found_item.title }}</h4>
+
+                            <p>
+                                <strong>Category:</strong>
+                                {{ match.found_item.category }}
+                            </p>
+
+                            <p>
+                                <strong>Location:</strong>
+                                {{ match.found_item.location }}
+                            </p>
+
+                            <p>{{ match.found_item.description }}</p>
+
+                            <a href="{{ url_for('item_detail', item_id=match.found_item.id) }}">
+                                View Found Report
+                            </a>
+                        </div>
+
+                    </div>
+
+                    <p class="match-note">
+                        This is an ML-generated suggestion based on
+                        text similarity. Please verify the item details
+                        before contacting the owner.
+                    </p>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div class="card empty-state">
+            <h2>No possible matches found yet.</h2>
+
+            <p>
+                When other students report items with similar
+                details, suggested matches will appear here.
+            </p>
+
+            <a href="{{ url_for('dashboard') }}">
+                Return to Dashboard
+            </a>
+        </div>
+
+    {% endif %}
+
+</div>
+
+<style>
+.matches-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+}
+
+.match-card {
+    padding: 24px;
+    border-radius: 16px;
+}
+
+.match-score {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.match-score strong {
+    font-size: 24px;
+    color: #16a34a;
+}
+
+.match-items {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.match-item {
+    min-width: 0;
+}
+
+.match-image {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    border-radius: 12px;
+}
+
+.match-note {
+    margin-top: 20px;
+    font-size: 13px;
+    opacity: 0.8;
+}
+
+@media (max-width: 650px) {
+    .match-items {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+{% endblock %}
