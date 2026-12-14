@@ -3,7 +3,6 @@ import os
 import re
 import secrets
 from datetime import datetime
-from functools import wraps
 
 from flask import (
     Flask, render_template, request, redirect,
@@ -14,9 +13,14 @@ from flask_login import (
     LoginManager, UserMixin, login_user,
     login_required, logout_user, current_user
 )
-from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.security import (
+    generate_password_hash, check_password_hash
+)
 from werkzeug.utils import secure_filename
 from sqlalchemy.pool import NullPool
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 
 try:
     import cloudinary
@@ -59,7 +63,6 @@ elif database_url.startswith("postgresql://"):
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
-# Use separate database connections for PostgreSQL.
 if database_url.startswith("postgresql"):
     app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
         "poolclass": NullPool,
@@ -163,11 +166,88 @@ def allowed_image(filename):
 
 
 # --------------------------------------------------
+# MACHINE LEARNING HELPER
+# TF-IDF + COSINE SIMILARITY
+# --------------------------------------------------
+
+def item_text(item):
+    """
+    Combine title, category, description and location
+    into one text document for ML comparison.
+    """
+    return " ".join([
+        item.title or "",
+        item.category or "",
+        item.description or "",
+        item.location or ""
+    ])
+
+
+def find_item_matches(source_item, candidate_items):
+    """
+    Compare one item with opposite-kind reports.
+    Returns similarity scores as percentages.
+    """
+
+    if not candidate_items:
+        return []
+
+    documents = [item_text(source_item)]
+
+    documents.extend(
+        item_text(candidate) for candidate in candidate_items
+    )
+
+    try:
+        vectorizer = TfidfVectorizer(
+            stop_words="english",
+            ngram_range=(1, 2)
+        )
+
+        tfidf_matrix = vectorizer.fit_transform(documents)
+
+        scores = cosine_similarity(
+            tfidf_matrix[0:1],
+            tfidf_matrix[1:]
+        ).flatten()
+
+    except ValueError:
+        return []
+
+    results = []
+
+    for candidate, score in zip(candidate_items, scores):
+
+        percentage = round(float(score) * 100, 1)
+
+        # Initial minimum suggestion threshold: 20%.
+        if percentage >= 20:
+            results.append({
+                "own_item": source_item,
+                "match_item": candidate,
+                "lost_item": (
+                    source_item
+                    if source_item.kind == "LOST"
+                    else candidate
+                ),
+                "found_item": (
+                    candidate
+                    if source_item.kind == "LOST"
+                    else source_item
+                ),
+                "similarity": percentage
+            })
+
+    return results
+
+
+# --------------------------------------------------
 # HOME PAGE
 # --------------------------------------------------
 
 @app.route("/")
 def index():
+
     if current_user.is_authenticated:
         return redirect(url_for("dashboard"))
 
@@ -175,7 +255,7 @@ def index():
 
 
 # --------------------------------------------------
-# STUDENT REGISTRATION - OTP REMOVED
+# STUDENT REGISTRATION
 # --------------------------------------------------
 
 @app.route("/register", methods=["GET", "POST"])
@@ -229,7 +309,6 @@ def register():
             existing_user.verified = True
 
             db.session.commit()
-
             login_user(existing_user)
 
             flash(
@@ -371,11 +450,8 @@ def report(kind):
                 "error"
             )
 
-            return redirect(
-                url_for("report", kind=kind.lower())
-            )
+            return redirect(url_for("report", kind=kind.lower()))
 
-        # Cloudinary image storage for Render.
         if os.getenv("CLOUDINARY_URL"):
 
             if cloudinary is None:
@@ -408,19 +484,14 @@ def report(kind):
                     "error"
                 )
 
-                return redirect(
-                    url_for("report", kind=kind.lower())
-                )
+                return redirect(url_for("report", kind=kind.lower()))
 
             filename = secure_filename(
                 f"{current_user.id}_{secrets.token_hex(8)}_{photo.filename}"
             )
 
             photo.save(
-                os.path.join(
-                    app.config["UPLOAD_FOLDER"],
-                    filename
-                )
+                os.path.join(app.config["UPLOAD_FOLDER"], filename)
             )
 
             image_value = filename
@@ -459,9 +530,59 @@ def item_detail(item_id):
 
     item = db.session.get(Item, item_id) or abort(404)
 
+    return render_template("item.html", item=item)
+
+
+# --------------------------------------------------
+# ML MATCH SUGGESTIONS
+# --------------------------------------------------
+
+@app.route("/matches")
+@login_required
+def matches():
+
+    my_items = Item.query.filter_by(
+        owner_id=current_user.id,
+        status="ACTIVE"
+    ).all()
+
+    suggestions = []
+    checked_pairs = set()
+
+    for own_item in my_items:
+
+        opposite_kind = (
+            "FOUND" if own_item.kind == "LOST" else "LOST"
+        )
+
+        candidates = Item.query.filter_by(
+            kind=opposite_kind,
+            status="ACTIVE"
+        ).filter(
+            Item.owner_id != current_user.id
+        ).all()
+
+        results = find_item_matches(own_item, candidates)
+
+        for result in results:
+
+            pair_key = tuple(sorted([
+                result["lost_item"].id,
+                result["found_item"].id
+            ]))
+
+            if pair_key not in checked_pairs:
+                checked_pairs.add(pair_key)
+                suggestions.append(result)
+
+    suggestions.sort(
+        key=lambda result: result["similarity"],
+        reverse=True
+    )
+
     return render_template(
-        "item.html",
-        item=item
+        "matches.html",
+        matches=suggestions
     )
 
 
@@ -481,18 +602,13 @@ def contact(item_id):
             "error"
         )
 
-        return redirect(
-            url_for("item_detail", item_id=item.id)
-        )
+        return redirect(url_for("item_detail", item_id=item.id))
 
     first_message = request.form.get("message", "").strip()
 
     if not first_message:
         flash("Write a message first.", "error")
-
-        return redirect(
-            url_for("item_detail", item_id=item.id)
-        )
+        return redirect(url_for("item_detail", item_id=item.id))
 
     message = Message(
         item_id=item.id,
@@ -531,7 +647,6 @@ def chat(item_id, other_id):
 
     other = db.session.get(User, other_id) or abort(404)
 
-    # Check whether these two users have an existing conversation.
     participant_pair = Message.query.filter_by(
         item_id=item.id
     ).filter(
@@ -546,8 +661,6 @@ def chat(item_id, other_id):
         )
     ).first()
 
-    # Only the item owner and the person contacting the owner
-    # can access this conversation.
     if (
         (
             current_user.id != item.owner_id
@@ -619,10 +732,7 @@ def my_reports():
         Item.created_at.desc()
     ).all()
 
-    return render_template(
-        "my_reports.html",
-        items=items
-    )
+    return render_template("my_reports.html", items=items)
 
 
 # --------------------------------------------------
@@ -647,6 +757,34 @@ def update_status(item_id):
     db.session.commit()
 
     flash("Report status updated.", "success")
+
+    return redirect(url_for("my_reports"))
+
+
+# --------------------------------------------------
+# DELETE REPORT
+# --------------------------------------------------
+
+@app.route("/item/<int:item_id>/delete", methods=["POST"])
+@login_required
+def delete_item(item_id):
+
+    item = db.session.get(Item, item_id) or abort(404)
+
+    if item.owner_id != current_user.id:
+        abort(403)
+
+    Message.query.filter_by(
+        item_id=item.id
+    ).delete(synchronize_session=False)
+
+    db.session.delete(item)
+    db.session.commit()
+
+    flash(
+        "Your report has been deleted successfully.",
+        "success"
+    )
 
     return redirect(url_for("my_reports"))
 
