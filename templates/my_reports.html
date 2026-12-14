@@ -1,1 +1,53 @@
-{% extends "base.html" %}{% block content %}<h1>My reports</h1><p class="muted">Manage the items you have reported.</p><div class="items">{% for item in items %}<div class="managecard">{% include "_item_card.html" %}<form method="post" action="{{ url_for('update_status',item_id=item.id) }}"><select name="status"><option value="ACTIVE" {% if item.status=='ACTIVE' %}selected{% endif %}>Active</option><option value="RECOVERED" {% if item.status=='RECOVERED' %}selected{% endif %}>Recovered</option><option value="CLOSED" {% if item.status=='CLOSED' %}selected{% endif %}>Closed</option></select><button class="btn smallbtn">Update status</button></form></div>{% else %}<p class="empty">You have not posted any reports.</p>{% endfor %}</div>{% endblock %}
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>My reports</h1>
+<p class="muted">Manage the items you have reported.</p>
+
+<div class="items">
+
+    {% for item in items %}
+
+    <div class="managecard">
+
+        {% include "_item_card.html" %}
+
+        <form method="post"
+              action="{{ url_for('update_status',item_id=item.id) }}">
+
+            <select name="status">
+                <option value="ACTIVE" {% if item.status=='ACTIVE' %}selected{% endif %}>Active</option>
+                <option value="RECOVERED" {% if item.status=='RECOVERED' %}selected{% endif %}>Recovered</option>
+                <option value="CLOSED" {% if item.status=='CLOSED' %}selected{% endif %}>Closed</option>
+            </select>
+
+            <button class="btn smallbtn">Update status</button>
+
+        </form>
+
+        <form method="post"
+              action="{{ url_for('delete_item',item_id=item.id) }}"
+              onsubmit="return confirm('Are you sure you want to permanently delete this report?');"
+              style="margin-top:12px;">
+
+            <button type="submit"
+                    class="btn smallbtn"
+                    style="background:#dc2626;">
+                Delete Report
+            </button>
+
+        </form>
+
+    </div>
+
+    {% else %}
+
+    <p class="empty">You have not posted any reports.</p>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}
