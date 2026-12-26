@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% from 'macros.html' import card,photo,tag,save with context %}{% block title %}{{ item.title }}{% endblock %}
+{% block content %}<a class="back" href="{{ url_for('dashboard') }}#reports">{{ ic('arrow-left') }}Campus reports</a>
+<section class="panel detail"><img class="large" src="{{ photo(item) }}" alt="{{ item.title }}"><div>
+<div class="row">{{ tag(item) }}<small>{{ item.category }} · {{ item.status|title }}</small>{% if item.status=='ACTIVE' %}{{ save(item) }}{% endif %}</div>
+<h1>{{ item.title }}</h1><div class="meta">{{ ic('map-pin') }}{{ item.location }}</div><div class="meta">{{ ic('calendar-days') }}{{ item.item_date|sf_date }}</div>
+<p class="description">{{ item.description }}</p><div class="row"><span class="avatar">{{ item.owner.name[:1]|upper }}</span>Reported by {{ item.owner.name }}</div>
+{% if item.owner_id == current_user.id %}<a class="btn wide" href="{{ url_for('my_reports') }}">Manage my reports {{ ic('arrow-right') }}</a>
+{% elif item.status=='ACTIVE' %}<form method="post" action="{{ url_for('contact',item_id=item.id) }}"><label>Contact the reporter<textarea rows="3" name="message" required maxlength="2000" placeholder="Describe a detail that only the owner would know."></textarea></label><button class="btn wide">{{ ic('send') }}Send private message</button></form>{% endif %}
+</div></section>
+{% if item.owner_id == current_user.id and item.status=='ACTIVE' %}
+<div class="heading"><h2>{{ ic('sparkles') }} Possible matches</h2><a class="link" href="/matches">See all matches →</a></div>
+<div class="grid">{% for hit in matches.get(item.id,[])[:3] %}<div><p class="hit">{{ hit.similarity }}% text similarity</p>{{ card(hit.match_item) }}<p>{{ hit.reason }}</p></div>{% else %}<p>No close matches yet. Check again when more reports come in.</p>{% endfor %}</div>{% endif %}
+{% endblock %}

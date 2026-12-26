@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from 'macros.html' import card,actions with context %}{% block title %}Dashboard{% endblock %}
+{% block content %}
+<section class="welcome"><div><span class="kicker">BMSCE · Lost &amp; found</span>
+<h1>Hi, {{ current_user.name.split()[0] }}!</h1><p>What would you like to report?</p>{{ actions() }}</div>
+<img alt="" src="{{ asset('campus.webp') }}"></section>
+<section id="reports">
+<div class="heading"><h2>Campus reports</h2><span class="recovered">{{ ic('circle-check') }}{{ recovered }} recovered</span></div>
+<div class="filters"><label class="field">{{ ic('search') }}<input id="search" type="search" aria-label="Search reports" placeholder="Search items, descriptions or locations"></label>
+<select id="category" aria-label="Category"><option value="">All categories</option>{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select>
+<select id="sort" aria-label="Sort reports"><option value="new">Newest first</option><option value="old">Oldest first</option></select></div>
+<div class="tabs">{% for key,label in [('all','All'),('LOST','Lost'),('FOUND','Found'),('saved','Saved')] %}<button data-tab="{{ key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{% if key=='saved' %}{{ ic('bookmark') }}{% endif %}{{ label }} <span></span></button>{% endfor %}</div>
+<p id="count" class="sr" role="status"></p>
+<div id="feed" class="grid">{% for item in all_active %}{{ card(item) }}{% endfor %}</div>
+<div class="empty" id="empty" hidden>{{ ic('package-open') }}<h3>No active reports yet</h3><p>Post a lost or found item above.</p><button class="link" id="reset">Clear filters</button></div>
+<p class="note">{{ ic('bookmark') }}Saved reports stay in this browser while active.</p>
+</section>{% endblock %}

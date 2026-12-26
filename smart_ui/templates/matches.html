@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% from 'macros.html' import card,photo with context %}{% block title %}Matches{% endblock %}
+{% block content %}<h1>Suggested matches</h1><p>We compare the words in both reports. A high score means the text is similar. Confirm ownership in chat.</p>
+<div class="grid">{% for hit in suggestions %}<section class="match"><a class="row" href="{{ url_for('item_detail',item_id=hit.own_item.id) }}"><img class="thumb" src="{{ photo(hit.own_item) }}" alt=""><div><small>Your {{ hit.own_item.kind|lower }} report</small><h3>{{ hit.own_item.title }}</h3></div></a>
+<div class="hit">{{ ic('sparkles') }} {{ hit.similarity }}% text similarity</div>
+{{ card(hit.match_item) }}<p>{{ hit.reason }}</p></section>
+{% else %}<div class="empty">{{ ic('scan-search') }}<h3>No close matches yet</h3><p>Post a report or check again after someone adds a similar item.</p><a class="link" href="{{ url_for('dashboard') }}">Back to dashboard</a></div>{% endfor %}</div>
+{% endblock %}

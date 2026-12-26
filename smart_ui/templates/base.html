@@ -1,0 +1,32 @@
+{% from 'macros.html' import ic with context %}
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Campus lost &amp; found{% endblock %} · SmartFind BMSCE</title>
+<link rel="icon" href="{{ asset('logo.svg') }}">
+<script>try{if(localStorage.getItem('sf-theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
+<link rel="stylesheet" href="{{ asset('style.css') }}"><script defer src="{{ asset('ui.js') }}"></script>
+</head><body data-user="{{ current_user.id if current_user.is_authenticated else '' }}">
+{% include 'icons.svg' %}
+<a href="#main" class="skip">Skip to content</a>
+<header><div class="wrap bar">
+<a class="brand" href="{{ url_for('index') }}"><img src="{{ asset('logo.svg') }}" alt=""><span>Smart<em>Find</em></span></a>
+<nav id="nav">
+{% if current_user.is_authenticated %}
+{% for end,label,sym in [('dashboard','Dashboard','layout-grid'),('matches','Matches','sparkles'),('my_reports','My reports','clipboard-list'),('inbox','Inbox','message-circle')] %}
+<a class="{{ 'current' if request.endpoint==end }}" href="{{ url_for(end) }}">{{ ic(sym) }}{{ label }}</a>
+{% endfor %}
+{% else %}
+<a href="{{ url_for('index') }}#how">How it works</a><a href="{{ url_for('index') }}#faq">FAQs</a><a class="mobile-link" href="{{ url_for('login') }}">Log in</a>
+{% endif %}
+</nav>
+<div class="tools"><button class="round theme" aria-label="Toggle dark mode">{{ ic('moon') }}{{ ic('sun') }}</button>
+{% if current_user.is_authenticated %}<span class="avatar">{{ current_user.name[:1]|upper }}</span><a class="round" href="{{ url_for('logout') }}" aria-label="Log out" title="Log out">{{ ic('log-out') }}</a>
+{% else %}<a class="navlogin" href="{{ url_for('login') }}">Log in</a><a class="btn small" href="{{ url_for('register') }}">Get started {{ ic('arrow-up-right') }}</a>
+{% endif %}
+<button class="round mobile" aria-label="Menu" aria-expanded="false" aria-controls="nav">{{ ic('menu') }}</button></div>
+</div></header>
+<main id="main" class="wrap">
+{% for category,message in get_flashed_messages(with_categories=true) %}<div role="alert" class="notice {{ category }}">{{ message }}<button class="round dismiss" aria-label="Dismiss">{{ ic('x') }}</button></div>{% endfor %}
+{% block content %}{% endblock %}
+</main><footer><div class="wrap"><b>SmartFind · BMSCE</b><span>Made for the BMSCE student community</span></div></footer>
+</body></html>

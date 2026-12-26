@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block title %}Conversation{% endblock %}
+{% block content %}<section class="narrow"><a class="back" href="{{ url_for('inbox') }}">{{ ic('arrow-left') }}Inbox</a>
+<div class="panel chat"><div class="row"><span class="avatar">{{ other.name[:1]|upper }}</span><div><b>{{ other.name }}</b><br><a class="link" href="{{ url_for('item_detail',item_id=item.id) }}">{{ item.title }}</a></div><a href="{{ request.path }}" aria-label="Refresh chat" class="round">{{ ic('refresh-cw') }}</a></div>
+<div id="messages">{% for m in messages %}<div class="bubble {{ 'mine' if m.sender_id==current_user.id }}"><div>{{ m.body }}</div><small>{{ m.created_at|sf_time }}</small></div>{% endfor %}</div>
+<form method="post" class="row"><input name="body" required maxlength="2000" placeholder="Write a private message" aria-label="Your message"><button class="btn" aria-label="Send">{{ ic('send') }}</button></form></div></section>{% endblock %}
