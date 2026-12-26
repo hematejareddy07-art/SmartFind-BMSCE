@@ -1,0 +1,12 @@
+<div class="auth panel"><div class="aside"><img src="{{ asset('campus.webp') }}" alt=""><h2>One campus.<br>One community.</h2><p>Help lost belongings find their way home.</p></div>
+<section><span class="kicker">BMSCE student access</span><h1>{{ 'Create an account' if signup else 'Welcome back' }}</h1>
+<p>{{ 'Use your official college email to join.' if signup else 'Log in to view campus reports.' }}</p>
+<form method="post">
+{% if signup %}
+<label>Full name<input name="name" autocomplete="name" required maxlength="100" placeholder="Your name"></label>
+<label>USN / Student ID<input name="usn" required minlength="6" maxlength="30" placeholder="1BM24AI000" pattern="(?=.*[0-9])[A-Za-z0-9]{6,30}" title="6–30 letters and digits, including at least one digit"><small>6–30 letters and digits, including at least one digit</small></label>
+{% endif %}
+<label>College email<input type="email" autocomplete="username" name="email" required maxlength="150" placeholder="yourid@bmsce.ac.in" {% if signup %}pattern="[A-Za-z0-9._%+\-]+@[bB][mM][sS][cC][eE]\.[aA][cC]\.[iI][nN]" title="Use your @bmsce.ac.in address"{% endif %}></label>
+<label for="pw">Password</label><div class="pw"><input id="pw" name="password" type="password" required {% if signup %}autocomplete="new-password" minlength="8" placeholder="At least 8 characters"{% else %}autocomplete="current-password" placeholder="Enter your password"{% endif %}><button type="button" class="round" id="reveal" aria-label="Show password">{{ ic('eye') }}{{ ic('eye-off') }}</button></div>
+<button class="btn wide">{{ 'Create account' if signup else 'Log in' }} {{ ic('arrow-right') }}</button></form>
+<p class="switch">{% if signup %}Already registered? <a href="{{ url_for('login') }}">Log in</a>{% else %}New to SmartFind? <a href="{{ url_for('register') }}">Create account</a>{% endif %}</p></section></div>

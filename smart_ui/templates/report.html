@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block title %}Report {{ kind|lower }} item{% endblock %}
+{% block content %}<div class="form panel"><a class="back" href="{{ url_for('dashboard') }}">{{ ic('arrow-left') }}Dashboard</a>
+<h1>What did you {{ 'lose' if kind=='LOST' else 'find' }}?</h1>
+<p>Hide personal information and keep one detail private to confirm ownership.</p>
+<form method="post" enctype="multipart/form-data">
+<div class="pair"><label>Item name<input name="title" required maxlength="120" placeholder="Black headphones"></label>
+<label>Category<select name="category" required><option value="">Choose category</option>{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></label></div>
+<label class="upload"><img alt="Selected photo preview" id="preview" hidden>{{ ic('image-up') }}<span>Add or change a photo</span><small>JPG, PNG or WebP · Up to 5 MB</small><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label><small id="filetext" role="status"></small>
+<div class="pair"><label>{{ 'Last seen' if kind=='LOST' else 'Found' }} at<input name="location" required maxlength="120" placeholder="Central library"></label>
+<label>Date<input name="item_date" type="date" required max="{{ today }}" value="{{ today }}"></label></div>
+<label>Description<textarea rows="3" name="description" required maxlength="2000" placeholder="Colour, brand and any useful details"></textarea></label>
+<button class="btn wide">Publish report {{ ic('arrow-right') }}</button></form></div>{% endblock %}

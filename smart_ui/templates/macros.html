@@ -1,0 +1,20 @@
+{% macro ic(name) -%}<svg class="icon" aria-hidden="true"><use href="#i-{{ name }}"/></svg>{%- endmacro %}
+{% macro photo(i) %}{{ i.image if i.image.startswith('https://') else url_for('static', filename='uploads/'+i.image) }}{% endmacro %}
+{% macro tag(i) %}<span class="tag {{ i.kind|lower }}">{{ i.kind|title }}</span>{% endmacro %}
+{% macro save(i) %}<button type="button" class="save round" aria-pressed="false" aria-label="Save {{ i.title }}" data-save="{{ i.id }}">{{ ic('bookmark') }}</button>{% endmacro %}
+{% macro actions() %}<div class="actions"><a class="btn" href="{{ url_for('report',kind='lost') }}">{{ ic('search') }}I lost something</a><a class="btn white" href="{{ url_for('report',kind='found') }}">{{ ic('hand-heart') }}I found something</a></div>{% endmacro %}
+{% macro card(i, manage=false) %}
+<article class="item panel" data-card="{{ i.id }}" data-kind="{{ i.kind }}" data-category="{{ i.category }}" data-text="{{ (i.title~' '~i.category~' '~i.location~' '~i.description)|lower }}">
+ <a href="{{ url_for('item_detail',item_id=i.id) }}">
+  <div class="photo">{{ tag(i) }}<img src="{{ photo(i) }}" alt="{{ i.title }}" loading="lazy"></div>
+  <div class="info"><small>{{ i.category }}</small><h3>{{ i.title }}</h3>
+  <div class="meta">{{ ic('map-pin') }}{{ i.location }}</div>
+  <div class="meta">{{ ic('calendar-days') }}{{ i.item_date|sf_date }}</div>
+  {% if matches.get(i.id) %}<div class="hit">{{ ic('sparkles') }}{{ matches[i.id]|length }} possible match{{ 'es' if matches[i.id]|length != 1 }}</div>{% endif %}</div>
+ </a>
+ {% if not manage %}{{ save(i) }}{% else %}
+ <div class="manage"><form method="post" action="{{ url_for('update_status',item_id=i.id) }}"><select name="status" aria-label="Status of {{ i.title }}">{% for status in ['ACTIVE','RECOVERED','CLOSED'] %}<option value="{{ status }}" {{ 'selected' if status==i.status }}>{{ status|title }}</option>{% endfor %}</select><button class="btn">Update</button></form>
+ {% if delete_view %}<form method="post" data-delete action="{{ url_for(delete_view,item_id=i.id) }}"><button class="danger">{{ ic('trash-2') }}Delete report</button></form>{% endif %}</div>
+ {% endif %}
+</article>
+{% endmacro %}

@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% from 'macros.html' import card,actions with context %}{% block title %}My reports{% endblock %}
+{% block content %}<div class="heading"><h1>My reports</h1>{{ actions() }}</div><p>Open an active report to check for possible matches.</p>
+<div class="grid">{% for i in items %}{{ card(i,true) }}{% else %}<div class="empty">{{ ic('clipboard-list') }}<h3>No reports yet</h3><p>Use one of the buttons above to add your first item.</p></div>{% endfor %}</div>{% endblock %}

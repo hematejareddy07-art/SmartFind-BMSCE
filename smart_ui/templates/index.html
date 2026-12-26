@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block content %}
+<section class="hero">
+<div class="intro">
+<span class="eyebrow">{{ ic('graduation-cap') }} BMSCE campus lost &amp; found</span>
+<h1>Lost it?<br><em>Let’s find it.<svg viewBox="0 0 350 22" aria-hidden="true"><path d="M5 17 Q148 -4 344 13" fill="none" stroke="#ff9654" stroke-width="7" stroke-linecap="round"/></svg></em></h1>
+<p>Lost your headphones or found someone’s keys? Connect with students at BMSCE and get things back where they belong.</p>
+<div class="actions"><a class="btn" href="{{ url_for('register') }}">Join SmartFind {{ ic('arrow-right') }}</a><a class="btn white" href="{{ url_for('login') }}">Student login</a></div>
+<div class="note">{{ ic('shield-check') }}Sign up with your @bmsce.ac.in email</div>
+</div>
+<div class="art" aria-hidden="true"><div class="orbit"></div><i class="star">✦</i><i class="star two">✦</i><img src="{{ asset('campus.webp') }}" alt="" fetchpriority="high"></div>
+</section>
+<section class="how" id="how"><h2>How it works</h2>
+<div class="steps">
+{% for icon,title,body in [('camera','Post a report','Add a photo, a description and where you lost or found the item.'),('scan-search','Find a match','Search campus reports or check suggested matches on your own report.'),('messages-square','Connect privately','Confirm a detail in chat and meet on campus to return the item.')] %}
+<article><div class="tile">{{ ic(icon) }}</div><div><h3>{{ title }}</h3><p>{{ body }}</p></div></article>
+{% endfor %}</div></section>
+<section id="faq"><h2>Frequently asked questions</h2>
+{% for q,a in [('Who can join SmartFind?','SmartFind is for BMSCE students. Use your college email ending in @bmsce.ac.in and your student ID to register.'),('How do suggested matches work?','Open your active report to see up to three opposite reports with similar text. The Matches page compares titles, categories, descriptions and locations. Date labels add context. Confirm ownership before handing anything over.'),('What should I keep private?','Hide ID numbers, addresses and phone numbers in photos. Leave out one identifying detail so you can check it in chat. Arrange the handover in a busy place on campus.'),('How do I close a report?','Go to My reports, choose Recovered after the return or Closed if you no longer need help, then select Update.')] %}
+<details><summary>{{ q }}{{ ic('plus') }}</summary><p>{{ a }}</p></details>{% endfor %}
+</section>
+{% endblock %}
